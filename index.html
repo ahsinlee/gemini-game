@@ -1,0 +1,581 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2113.6">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+    p.p3 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px 'PingFang TC'}
+    span.s1 {font: 12.0px 'PingFang TC'}
+    span.s2 {font: 12.0px 'Apple Color Emoji'}
+    span.s3 {font: 12.0px Helvetica}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="zh-TW"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;<span class="s1">滑鼠練習小遊戲</span>&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- <span class="s1">使用</span> Tone.js <span class="s1">來產生簡單的音效</span> --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Firebase SDKs --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="module"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";</p>
+<p class="p1"><span class="Apple-converted-space">        </span>import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";</p>
+<p class="p1"><span class="Apple-converted-space">        </span>import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Global variables provided by the platform</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : null);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Initialize Firebase</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let app, db, auth;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let userId = null;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Wait for window load to ensure all elements are ready</p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.onload = async function() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (firebaseConfig) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>app = initializeApp(firebaseConfig);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>db = getFirestore(app);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>auth = getAuth(app);</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>// Sign in with custom token or anonymously</p>
+<p class="p1"><span class="Apple-converted-space">                </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (initialAuthToken) {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>await signInWithCustomToken(auth, initialAuthToken);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>await signInAnonymously(auth);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>} catch (error) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>console.error("Firebase authentication failed:", error);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>// Fallback to anonymous sign-in if custom token fails</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>await signInAnonymously(auth);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>// Listen for auth state changes to get the user ID</p>
+<p class="p1"><span class="Apple-converted-space">                </span>onAuthStateChanged(auth, (user) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (user) {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>userId = user.uid;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>// Fetch the leaderboard once the user is authenticated</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>fetchLeaderboard();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>console.error("Firebase config is missing. Leaderboard functionality will be disabled.");</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// --- Leaderboard Functions ---</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Function to save the user's score to Firestore</p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.submitScore = async function(score, name) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (!db || !userId) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>console.error("Database not initialized or user not authenticated.");</p>
+<p class="p1"><span class="Apple-converted-space">                </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (!name.trim()) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>alert("<span class="s1">請輸入你的名字！</span>");</p>
+<p class="p1"><span class="Apple-converted-space">                </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>// Public data collection path</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const scoresRef = collection(db, `artifacts/${appId}/public/data/scores`);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>await addDoc(scoresRef, {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>userId: userId,</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>name: name,</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>score: score,</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>timestamp: new Date()</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">                </span>console.log("Score submitted successfully!");</p>
+<p class="p1"><span class="Apple-converted-space">            </span>} catch (e) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>console.error("Error adding document: ", e);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Function to fetch and display the leaderboard in real-time</p>
+<p class="p1"><span class="Apple-converted-space">        </span>function fetchLeaderboard() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (!db || !userId) return;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Public data collection path</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const scoresRef = collection(db, `artifacts/${appId}/public/data/scores`);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Create a query to get the top 10 scores, ordered by score descending</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const q = query(scoresRef, orderBy("score", "desc"), limit(10));</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Listen for real-time updates</p>
+<p class="p1"><span class="Apple-converted-space">            </span>onSnapshot(q, (querySnapshot) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const leaderboard = [];</p>
+<p class="p1"><span class="Apple-converted-space">                </span>querySnapshot.forEach((doc) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>leaderboard.push(doc.data());</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">                </span>displayLeaderboard(leaderboard);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Function to update the leaderboard UI</p>
+<p class="p1"><span class="Apple-converted-space">        </span>function displayLeaderboard(data) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const leaderboardList = document.getElementById('leaderboard-list');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>leaderboardList.innerHTML = '';</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (data.length === 0) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>leaderboardList.innerHTML = '&lt;li class="text-gray-500 text-center"&gt;<span class="s1">目前還沒有分數喔！</span>&lt;/li&gt;';</p>
+<p class="p1"><span class="Apple-converted-space">                </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>data.forEach((entry, index) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const li = document.createElement('li');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>li.className = 'flex justify-between items-center bg-gray-100 p-2 rounded-lg mb-1';</p>
+<p class="p1"><span class="Apple-converted-space">                </span>li.innerHTML = `</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="font-bold text-gray-700"&gt;${index + 1}.&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="flex-grow ml-2 text-gray-800"&gt;${entry.name || '<span class="s1">匿名玩家</span>'}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="font-bold text-blue-600"&gt;${entry.score} <span class="s1">分</span>&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>`;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>leaderboardList.appendChild(li);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;display=swap');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>body {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-family: 'Inter', sans-serif;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: #f0f4f8;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #334155;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>justify-content: center;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>align-items: center;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 100vh;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin: 0;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>overflow: hidden;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>#game-container {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: relative;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 90vw;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 80vh;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>max-width: 1000px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>max-height: 700px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: #e2e8f0;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>overflow: hidden;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: 5px solid #6b7280;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.target {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: absolute;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 2.5rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>cursor: pointer;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>user-select: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transition: transform 0.2s ease-out, opacity 0.2s ease-out;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>animation: pulse 1.5s infinite;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.target:hover {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transform: scale(1.1);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.star {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #fcd34d;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-shadow: 0 0 10px rgba(252, 211, 77, 0.7);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.double-star {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #60a5fa; /* <span class="s1">藍色星星</span> */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-shadow: 0 0 10px rgba(96, 165, 250, 0.7);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.bomb {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #ef4444; /* <span class="s1">紅色炸彈</span> */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-shadow: 0 0 10px rgba(239, 68, 68, 0.7);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.score-text {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: absolute;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 2rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #ef4444;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>animation: fadeOutUp 0.7s forwards;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>pointer-events: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>user-select: none;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.info-bar {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: absolute;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>top: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>left: 50%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transform: translateX(-50%);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>gap: 40px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.5rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #1e293b;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: rgba(255, 255, 255, 0.8);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>padding: 10px 25px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 15px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: 2px solid #94a3b8;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>#message-box {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: absolute;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>top: 50%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>left: 50%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transform: translate(-50%, -50%);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: rgba(255, 255, 255, 0.95);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>padding: 40px 60px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-align: center;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: 3px solid #60a5fa;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>z-index: 10;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>flex-direction: column;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>align-items: center;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>#message-box h2 {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 2.5rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #1e40af;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>#message-box p {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.2rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #4b5563;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 25px;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.button {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>padding: 12px 24px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.2rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #ffffff;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: #3b82f6;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 10px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>cursor: pointer;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transition: all 0.3s ease;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 10px;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.button:hover {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background-color: #2563eb;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>transform: translateY(-2px);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.hidden {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>display: none;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@keyframes fadeOutUp {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>from {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>opacity: 1;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>transform: translateY(0);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>to {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>opacity: 0;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>transform: translateY(-50px);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@keyframes pulse {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>0% { transform: scale(1); }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>50% { transform: scale(1.05); }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>100% { transform: scale(1); }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>#story-text {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.1rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #4b5563;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>max-width: 400px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-align: left;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>line-height: 1.6;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.loading-spinner {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: 4px solid rgba(0, 0, 0, 0.1);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 36px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 36px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 50%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-left-color: #3b82f6;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>animation: spin 1s ease infinite;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@keyframes spin {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>0% { transform: rotate(0deg); }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>100% { transform: rotate(360deg); }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.leaderboard {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 30px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-align: left;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.leaderboard h3 {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.5rem;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>color: #1e293b;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 10px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-align: center;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.leaderboard-list {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>list-style: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>padding: 0;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.submit-score-section {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 20px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>flex-direction: column;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>align-items: center;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.submit-score-section input {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>padding: 8px 12px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 8px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border: 2px solid #cbd5e1;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 10px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>text-align: center;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 80%;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body class="bg-gray-200"&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="game-container" class="relative"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;!-- <span class="s1">資訊欄：分數與計時器</span> --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="info-bar"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;span&gt;<span class="s1">分數</span>: &lt;span id="score"&gt;0&lt;/span&gt;&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;span&gt;<span class="s1">時間</span>: &lt;span id="timer"&gt;30&lt;/span&gt;&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;!-- <span class="s1">遊戲訊息框</span> --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="message-box"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2 id="message-title"&gt;<span class="s1">點擊星星小遊戲</span>&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p id="message-text"&gt;<span class="s1">單擊</span> <span class="s2">⭐</span>, <span class="s1">連點兩下</span> <span class="s2">✨</span>, <span class="s1">右鍵點擊</span> <span class="s2">💣</span><span class="s1">！</span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button id="start-button" class="button"&gt;<span class="s1">開始遊戲</span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button id="restart-button" class="button hidden"&gt;<span class="s1">重新開始</span>&lt;/button&gt;</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- <span class="s1">新增的按鈕和訊息區塊</span> --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div id="end-game-ui" class="hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="submit-score-section"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="mb-2 text-lg font-semibold"&gt;<span class="s1">你得到了</span> &lt;span id="final-score" class="text-blue-600"&gt;0&lt;/span&gt; <span class="s1">分！</span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;input type="text" id="player-name-input" placeholder="<span class="s1">輸入你的名字</span>" class="text-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button id="submit-score-button" class="button"&gt;<span class="s1">提交分數</span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="leaderboard"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;h3&gt;<span class="s1">排行榜</span>&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;ul id="leaderboard-list" class="leaderboard-list"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;!-- Leaderboard items will be inserted here --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;li class="text-gray-500 text-center"&gt;<span class="s1">載入中</span>...&lt;/li&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/ul&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const gameContainer = document.getElementById('game-container');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const scoreElement = document.getElementById('score');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const timerElement = document.getElementById('timer');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const messageBox = document.getElementById('message-box');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const messageTitle = document.getElementById('message-title');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const messageText = document.getElementById('message-text');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const startButton = document.getElementById('start-button');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const restartButton = document.getElementById('restart-button');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const endGameUI = document.getElementById('end-game-ui');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const finalScoreElement = document.getElementById('final-score');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const playerNameInput = document.getElementById('player-name-input');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const submitScoreButton = document.getElementById('submit-score-button');</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>let score = 0;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let timeLeft = 30;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let timerInterval;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let starInterval;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>let isGameOver = true;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Prevent right-click context menu on the game container</p>
+<p class="p1"><span class="Apple-converted-space">        </span>gameContainer.addEventListener('contextmenu', (e) =&gt; e.preventDefault());</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">設定簡單的音效</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>const synth = new Tone.Synth({</p>
+<p class="p1"><span class="Apple-converted-space">            </span>oscillator: {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>type: 'triangle'</p>
+<p class="p1"><span class="Apple-converted-space">            </span>},</p>
+<p class="p1"><span class="Apple-converted-space">            </span>envelope: {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>attack: 0.005,</p>
+<p class="p1"><span class="Apple-converted-space">                </span>decay: 0.1,</p>
+<p class="p1"><span class="Apple-converted-space">                </span>sustain: 0.1,</p>
+<p class="p1"><span class="Apple-converted-space">                </span>release: 0.1</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}).toDestination();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const doubleClickSynth = new Tone.Synth({</p>
+<p class="p1"><span class="Apple-converted-space">            </span>oscillator: { type: 'sine' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.2 }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}).toDestination();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const bombSynth = new Tone.Synth({</p>
+<p class="p1"><span class="Apple-converted-space">            </span>oscillator: { type: 'square' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>envelope: { attack: 0.01, decay: 0.5, sustain: 0, release: 0.5 }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}).toDestination();</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">點擊目標時發出聲音</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function playClickSound() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>synth.triggerAttackRelease("C5", "8n");</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>function playDoubleClickSound() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>doubleClickSynth.triggerAttackRelease("G5", "8n");</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>function playBombSound() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>bombSynth.triggerAttackRelease("C3", "8n");</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">開始遊戲</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function startGame() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (!isGameOver) return; // <span class="s1">避免重複開始</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>isGameOver = false;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>score = 0;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>timeLeft = 30;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>scoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>timerElement.textContent = timeLeft;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>messageBox.style.display = 'none'; // <span class="s1">修正：直接設定元素的</span> display <span class="s1">屬性</span></p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">每秒更新計時器</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>timerInterval = setInterval(updateTimer, 1000);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">每</span> 1000 <span class="s1">毫秒產生一個目標</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>starInterval = setInterval(spawnTarget, 1000);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p3"><span class="s3"><span class="Apple-converted-space">        </span>// </span>產生星星、連點星星或炸彈</p>
+<p class="p1"><span class="Apple-converted-space">        </span>function spawnTarget() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const target = document.createElement('div');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>target.classList.add('target');</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const targetType = Math.random();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>let scoreValue;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (targetType &lt; 0.6) { // 60% <span class="s1">機率是普通星星</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.classList.add('star');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.textContent = '<span class="s2">⭐</span>';</p>
+<p class="p1"><span class="Apple-converted-space">                </span>scoreValue = 1;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>// <span class="s1">單擊事件</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.addEventListener('click', () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (isGameOver) return;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>score += scoreValue;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>scoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>playClickSound();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>showScoreText(target.offsetLeft, target.offsetTop, `+${scoreValue}`);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>target.remove();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>} else if (targetType &lt; 0.85) { // 25% <span class="s1">機率是連點星星</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.classList.add('double-star');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.textContent = '<span class="s2">✨</span>';</p>
+<p class="p1"><span class="Apple-converted-space">                </span>scoreValue = 2;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>// <span class="s1">連點兩下事件</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.addEventListener('dblclick', () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (isGameOver) return;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>score += scoreValue;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>scoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>playDoubleClickSound();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>showScoreText(target.offsetLeft, target.offsetTop, `+${scoreValue}`);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>target.remove();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>} else { // 15% <span class="s1">機率是炸彈</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.classList.add('bomb');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.textContent = '<span class="s2">💣</span>';</p>
+<p class="p1"><span class="Apple-converted-space">                </span>// <span class="s1">右鍵點擊事件</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.addEventListener('contextmenu', (e) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>e.preventDefault(); // <span class="s1">防止瀏覽器彈出右鍵選單</span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (isGameOver) return;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>score++;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>scoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>playBombSound();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>showScoreText(target.offsetLeft, target.offsetTop, `+1`);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>target.remove();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">                </span>// <span class="s1">左鍵點擊會扣分</span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>target.addEventListener('click', () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (isGameOver) return;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>score -= 1;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>scoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>playBombSound();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>showScoreText(target.offsetLeft, target.offsetTop, `-1`, true); // true for negative score</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>target.remove();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">隨機位置</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const containerWidth = gameContainer.offsetWidth;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const containerHeight = gameContainer.offsetHeight;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const targetSize = 50; // <span class="s1">目標大小</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const randomX = Math.random() * (containerWidth - targetSize);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const randomY = Math.random() * (containerHeight - targetSize);</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>target.style.left = `${randomX}px`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>target.style.top = `${randomY}px`;</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>gameContainer.appendChild(target);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">如果目標未被點擊，在</span> 2 <span class="s1">秒後自動移除</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>setTimeout(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (gameContainer.contains(target)) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>target.remove();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}, 2000);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">顯示得分文字</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function showScoreText(x, y, text, isNegative = false) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const scoreText = document.createElement('div');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>scoreText.classList.add('score-text');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (isNegative) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>scoreText.style.color = '#ef4444'; // <span class="s1">紅色</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>scoreText.style.color = '#10b981'; // <span class="s1">綠色</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>scoreText.textContent = text;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>scoreText.style.left = `${x}px`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>scoreText.style.top = `${y}px`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>gameContainer.appendChild(scoreText);</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// 1 <span class="s1">秒後移除得分文字</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>setTimeout(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>scoreText.remove();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}, 700);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">更新計時器</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function updateTimer() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>timeLeft--;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>timerElement.textContent = timeLeft;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (timeLeft &lt;= 0) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>endGame();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// <span class="s1">結束遊戲</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function endGame() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>isGameOver = true;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>clearInterval(timerInterval);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>clearInterval(starInterval);</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">移除所有目標</span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const allTargets = gameContainer.querySelectorAll('.target');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>allTargets.forEach(target =&gt; target.remove());</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>messageTitle.textContent = '<span class="s1">遊戲結束！</span>';</p>
+<p class="p1"><span class="Apple-converted-space">            </span>messageText.textContent = ``;</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// <span class="s1">顯示結束畫面</span>UI</p>
+<p class="p1"><span class="Apple-converted-space">            </span>startButton.classList.add('hidden');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>restartButton.classList.remove('hidden');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>endGameUI.classList.remove('hidden');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>finalScoreElement.textContent = score;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>messageBox.style.display = 'flex'; // <span class="s1">遊戲結束時顯示訊息框</span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p3"><span class="s3"><span class="Apple-converted-space">        </span>// </span>監聽開始、重新開始和提交分數的按鈕</p>
+<p class="p1"><span class="Apple-converted-space">        </span>startButton.addEventListener('click', startGame);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>restartButton.addEventListener('click', startGame);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>submitScoreButton.addEventListener('click', () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const playerName = playerNameInput.value;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Call the global submitScore function from the module script</p>
+<p class="p1"><span class="Apple-converted-space">            </span>window.submitScore(score, playerName);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
